@@ -286,6 +286,8 @@ QString BleUuid::longName() const
 			case InfraredCodeId:            return QStringLiteral("com.sky.characteristic.infrared_code_id");
 			case InfraredSignal:            return QStringLiteral("com.sky.characteristic.infrared_signal");
 			case EmitInfraredSignal:        return QStringLiteral("com.sky.characteristic.infrared_emit");
+			case InfraredSupport:           return QStringLiteral("com.sky.characteristic.infrared_support");
+			case InfraredControl:           return QStringLiteral("com.sky.characteristic.infrared_control");
 			case FirmwareControlPoint:      return QStringLiteral("com.sky.characteristic.firmware_control_point");
 			case FirmwarePacket:            return QStringLiteral("com.sky.characteristic.firmware_packet");
 			case UnpairReason:              return QStringLiteral("com.sky.characteristic.unpair_reason");

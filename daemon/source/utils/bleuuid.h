@@ -94,6 +94,8 @@ public:
 		InfraredCodeId = 0xeb02,
 		InfraredSignal = 0xeb03,
 		EmitInfraredSignal = 0xeb06,
+		InfraredSupport = 0xeb07,
+		InfraredControl = 0xeb08,
 		FirmwareControlPoint = 0xec01,
 		FirmwarePacket = 0xec02,
 		UnpairReason = 0xed01,

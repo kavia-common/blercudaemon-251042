@@ -131,6 +131,8 @@ BleRcuDevice1Adaptor::BleRcuDevice1Adaptor(const QSharedPointer<BleRcuDevice> &d
 	const QSharedPointer<const BleRcuInfraredService> infraredService = m_device->infraredService();
 	QObject::connect(infraredService.data(), &BleRcuInfraredService::codeIdChanged,
 	                 this, &BleRcuDevice1Adaptor::onCodeIdChanged);
+	QObject::connect(infraredService.data(), &BleRcuInfraredService::irSupportChanged,
+	                 this, &BleRcuDevice1Adaptor::onIrSupportChanged);
 
 
 	// get the device info service and connect to any / all change signals
@@ -890,7 +892,6 @@ void BleRcuDevice1Adaptor::onCodeIdChanged(qint32 codeId)
 	emitPropertyChanged(QStringLiteral("IrCode"), codeId);
 }
 
-// -----------------------------------------------------------------------------
 /*!
 	DBus method call handler for com.sky.BleRcuDevice1.EraseIrSignals
 
@@ -979,7 +980,7 @@ void BleRcuDevice1Adaptor::ProgramIrSignals(qint32 codeId, const CdiKeyCodeList 
 	Future<> result = service->programIrSignals(codeId, keys);
 	connectFutureToDBusReply(request, result);
 }
-void BleRcuDevice1Adaptor::ProgramIrSignalWaveforms(const IrKeyWaveforms &irWaveforms,
+void BleRcuDevice1Adaptor::ProgramIrSignalWaveforms(const quint8 irControl, const IrKeyWaveforms &irWaveforms,
                                             const QDBusMessage &request)
 {
 	const QSharedPointer<BleRcuInfraredService> service = m_device->infraredService();
@@ -1007,7 +1008,7 @@ void BleRcuDevice1Adaptor::ProgramIrSignalWaveforms(const IrKeyWaveforms &irWave
 	}
 
 	// program the signals and convert the async results to a dbus reply
-	Future<> result = service->programIrSignalWaveforms(irSignalData);
+	Future<> result = service->programIrSignalWaveforms(irSignalData, irControl);
 	connectFutureToDBusReply(request, result);
 }
 
@@ -1142,4 +1143,9 @@ void BleRcuDevice1Adaptor::onAdvConfigChanged(quint8 config)
 void BleRcuDevice1Adaptor::onAdvConfigCustomListChanged(QByteArray &customList)
 {
 	emitPropertyChanged<QByteArray>(QStringLiteral("AdvertisingConfigCustomList"), customList);
+}
+
+void BleRcuDevice1Adaptor::onIrSupportChanged(quint8 irSupport)
+{
+	emitPropertyChanged<quint8>(QStringLiteral("IrSupport"), irSupport);
 }

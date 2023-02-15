@@ -60,6 +60,7 @@ GattInfraredService::GattInfraredService(const QSharedPointer<const IrDatabase> 
 	, m_deviceInfo(deviceInfo)
 	, m_irStandbyMode(StandbyModeB)
 	, m_codeId(-1)
+	, m_irSupport(0)
 {
 
 	// get the model type, the following env variable will have one of the
@@ -115,6 +116,7 @@ void GattInfraredService::init()
 	m_stateMachine.addState(IdleState, QStringLiteral("Idle"));
 	m_stateMachine.addState(StartingSuperState, QStringLiteral("StartingSuperState"));
 	m_stateMachine.addState(StartingSuperState, SetStandbyModeState, QStringLiteral("SetStandbyMode"));
+	m_stateMachine.addState(StartingSuperState, GetIrSupportState, QStringLiteral("GetIrSupportState"));
 	m_stateMachine.addState(StartingSuperState, GetCodeIdState, QStringLiteral("GetCodeId"));
 	m_stateMachine.addState(StartingSuperState, GetIrSignalsState, QStringLiteral("GetIrSignals"));
 	m_stateMachine.addState(RunningState, QStringLiteral("Running"));
@@ -123,7 +125,8 @@ void GattInfraredService::init()
 	// add the transitions:      From State         ->  Event                   ->  To State
 	m_stateMachine.addTransition(IdleState,             StartServiceRequestEvent,   SetStandbyModeState);
 
-	m_stateMachine.addTransition(SetStandbyModeState,   SetIrStandbyModeEvent,      GetCodeIdState);
+	m_stateMachine.addTransition(SetStandbyModeState,   SetIrStandbyModeEvent,      GetIrSupportState);
+	m_stateMachine.addTransition(GetIrSupportState,     ReceivedIrSupportEvent,     GetCodeIdState);
 	m_stateMachine.addTransition(GetCodeIdState,        ReceivedCodeIdEvent,        GetIrSignalsState);
 	m_stateMachine.addTransition(GetIrSignalsState,     IrSignalsReadyEvent,        RunningState);
 
@@ -216,6 +219,26 @@ bool GattInfraredService::start(const QSharedPointer<BleGattService> &gattServic
 		}
 	}
 
+	// create the bluez dbus proxy to the standby mode characteristic
+	if (!m_irSupportCharacteristic || !m_irSupportCharacteristic->isValid()) {
+
+		m_irSupportCharacteristic = gattService->characteristic(BleUuid::InfraredSupport);
+		if (!m_irSupportCharacteristic || !m_irSupportCharacteristic->isValid()) {
+			qWarning("failed to create proxy to the ir support characteristic");
+			m_irSupportCharacteristic.reset();
+		}
+	}
+
+	// create the bluez dbus proxy to the standby mode characteristic
+	if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
+
+		m_irControlCharacteristic = gattService->characteristic(BleUuid::InfraredControl);
+		if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
+			qWarning("failed to create proxy to the ir control characteristic");
+			m_irControlCharacteristic.reset();
+		}
+	}
+
 	// create the bluez dbus proxy to the code id characteristic
 	if (!m_codeIdCharacteristic || !m_codeIdCharacteristic->isValid()) {
 
@@ -285,6 +308,9 @@ void GattInfraredService::onEnteredState(int state)
 
 		case SetStandbyModeState:
 			onEnteredSetStandbyModeState();
+			break;
+		case GetIrSupportState:
+			onEnteredGetIrSupportState();
 			break;
 		case GetCodeIdState:
 			onEnteredGetCodeIdState();
@@ -387,6 +413,60 @@ void GattInfraredService::onEnteredSetStandbyModeState()
 		return;
 	} else if (result.isFinished()) {
 		successCallback();
+		return;
+	}
+
+	// connect functors to the future async completion
+	result.connectErrored(this, errorCallback);
+	result.connectFinished(this, successCallback);
+}
+// -----------------------------------------------------------------------------
+/*!
+	\internal
+
+ */
+void GattInfraredService::onEnteredGetIrSupportState()
+{
+	// sanity check we actually have a ir control characterisitc
+	if (!m_irSupportCharacteristic || !m_irSupportCharacteristic->isValid()) {
+		qWarning("missing ir support characterisitc");
+		m_stateMachine.postEvent(ReceivedIrSupportEvent);
+		return;
+	}
+
+	// lambda called if an error occurs reading the irSupport characteristic
+	const std::function<void(const QString&, const QString&)> errorCallback =
+		[this](const QString &errorName, const QString &errorMessage)
+		{
+			qWarning() << "failed to get initial ir support code due to"
+			           << errorName << errorMessage;
+			m_irSupport = 0;
+			m_stateMachine.postEvent(ReceivedIrSupportEvent);
+		};
+
+	// lamda called if codeId characteristic read was successiful
+	const std::function<void(const QByteArray&)> successCallback =
+		[this](const QByteArray &value)
+		{
+			if (value.length() != 1) {
+				qWarning("failed to get initial ir support code due to size");
+			} else {
+				quint8 irSupport_ = quint8(value[0]);
+				qInfo("IR support value = 0x%x", irSupport_);
+				m_irSupport = irSupport_;
+				emit irSupportChanged(m_irSupport);
+			}
+			m_stateMachine.postEvent(ReceivedIrSupportEvent);
+		};
+
+
+	// send a request to write the standby mode
+	Future<QByteArray> result = m_irSupportCharacteristic->readValue();
+	if (!result.isValid() || result.isError()) {
+		errorCallback(result.errorName(), result.errorMessage());
+		return;
+	} else if (result.isFinished()) {
+		successCallback(result.result());
 		return;
 	}
 
@@ -699,7 +779,7 @@ QMap<Qt::Key, QByteArray> GattInfraredService::getIrSignalData(qint32 codeId,
 	\overload
 
  */
-Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms)
+Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms, const quint8 irControl)
 {
 	// sanity check we've been asked to program at least one key
 	if (irWaveforms.isEmpty())
@@ -717,29 +797,65 @@ Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByte
 		                         QStringLiteral("Service is busy"));
 
 	m_outstandingOperation.reset();
-
-	// for each signal attempt to program the data, empty data means the signal
-	// should be disabled
 	QList< Future<> > results;
-	for (const QSharedPointer<GattInfraredSignal> &irSignal : qAsConst(m_irSignals)) {
 
-		if (!irSignal)
-			continue;
+	const std::function<void()> programIrSignals =
+		[this, irWaveforms, results](void) mutable
+		{
+			// for each signal attempt to program the data, empty data means the signal
+			// should be disabled
+			for (const QSharedPointer<GattInfraredSignal> &irSignal : qAsConst(m_irSignals)) {
 
-		// check the key is in the dataset to program
-		const Qt::Key keyCode = irSignal->keyCode();
-		if (!irWaveforms.contains(keyCode))
-			continue;
+				if (!irSignal)
+					continue;
 
-		// request the operation and add the resulting future to the aggregator
-		// so we wait for all operations to complete
-		results.append( irSignal->program(irWaveforms[keyCode]) );
-	}
+				// check the key is in the dataset to program
+				const Qt::Key keyCode = irSignal->keyCode();
+				if (!irWaveforms.contains(keyCode))
+					continue;
 
-	// check we've queued at least one option
-	if (results.isEmpty())
-		return createErrorResult(BleRcuError::General,
-		                         QStringLiteral("Internal error"));
+				// request the operation and add the resulting future to the aggregator
+				// so we wait for all operations to complete
+				results.append( irSignal->program(irWaveforms[keyCode]) );
+			}
+			// check we've queued at least one option
+			if (results.isEmpty())
+				results.append(createErrorResult(BleRcuError::General, QStringLiteral("Internal error")));
+		};
+
+	const std::function<void(const QString&, const QString&)> errorCallback =
+		[programIrSignals](const QString &errorName, const QString &errorMessage)
+		{
+			// Want to be backwards compatible so just log warning
+			qWarning() << "failed to write IR control due to" << errorName << errorMessage;
+			programIrSignals();
+		};
+
+	const std::function<void()> successCallback =
+		[programIrSignals, irControl](void)
+		{
+			qInfo("Successfully wrote IR control 0x%x", irControl);
+			programIrSignals();
+		};
+
+	// check if the service is running/available
+	if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
+		qWarning() << "irControl characteristic is missing/invalid but continuing...";
+		programIrSignals();
+	} else {
+		qInfo("Writing 0x%x to IR control characteristic", irControl);
+		const QByteArray value(1, irControl);
+
+		Future<> result = m_irControlCharacteristic->writeValue(value);
+		if (!result.isValid() || result.isError()) {
+			errorCallback(result.errorName(), result.errorMessage());
+		} else if (result.isFinished()) {
+			successCallback();
+		}
+
+		result.connectErrored(errorCallback);
+		result.connectFinished(successCallback);
+   }
 
 	// create an aggregation of all the future results and return a future
 	// that wraps them all

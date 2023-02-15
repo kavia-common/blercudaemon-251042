@@ -241,7 +241,7 @@ public:
 public slots:
 	void ProgramIrSignals(qint32 codeId, const CdiKeyCodeList &keyCode,
 	                      const QDBusMessage &message);
-	void ProgramIrSignalWaveforms(const IrKeyWaveforms &irWaveforms,
+	void ProgramIrSignalWaveforms(const quint8 irControl, const IrKeyWaveforms &irWaveforms,
 	                      const QDBusMessage &message);
 	void SendIrSignal(quint16 keyCode, const QDBusMessage &message);
 	void EraseIrSignals(const QDBusMessage &message);
@@ -292,6 +292,8 @@ private:
 	void onLastKeypressChanged(quint8 lastKeypress);
 	void onAdvConfigChanged(quint8 config);
 	void onAdvConfigCustomListChanged(QByteArray &customList);
+
+	void onIrSupportChanged(quint8 irSupport);
 
 	Qt::Key convertCDIKeyCode(quint16 cdiKeyCode) const;
 

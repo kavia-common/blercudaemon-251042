@@ -59,7 +59,7 @@ public:
 	virtual Future<> eraseIrSignals() = 0;
 	virtual Future<> programIrSignals(qint32 codeId,
 	                                  const QSet<Qt::Key> &keyCodes) = 0;
-	virtual Future<> programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms) = 0;
+	virtual Future<> programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms, const quint8 irControl) = 0;
 
 public:
 	enum SearchOption {
@@ -109,6 +109,7 @@ public:
 
 signals:
 	void codeIdChanged(qint32 codeId);
+	void irSupportChanged(quint8 irSupport);
 
 };
 

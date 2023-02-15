@@ -38,7 +38,6 @@
 #include <QByteArray>
 
 
-
 class IrDatabase;
 
 class BleGattService;
@@ -76,7 +75,7 @@ public:
 	Future<> eraseIrSignals() override;
 	Future<> programIrSignals(qint32 codeId,
 	                          const QSet<Qt::Key> &keyCodes) override;
-	Future<> programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms) override;
+	Future<> programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms, const quint8 irConrol) override;
 
 	Future<> emitIrSignal(Qt::Key keyCode) override;
 
@@ -100,6 +99,7 @@ private:
 		IdleState,
 		StartingSuperState,
 			SetStandbyModeState,
+			GetIrSupportState,
 			GetCodeIdState,
 			GetIrSignalsState,
 		RunningState,
@@ -113,6 +113,7 @@ private slots:
 
 	void onEnteredIdleState();
 	void onEnteredSetStandbyModeState();
+	void onEnteredGetIrSupportState();
 	void onEnteredGetCodeIdState();
 	void onEnteredGetIrSignalsState();
 
@@ -144,12 +145,16 @@ private:
 	QSharedPointer<BleGattCharacteristic> m_standbyModeCharacteristic;
 	QSharedPointer<BleGattCharacteristic> m_codeIdCharacteristic;
 	QSharedPointer<BleGattCharacteristic> m_emitIrCharacteristic;
+	QSharedPointer<BleGattCharacteristic> m_irSupportCharacteristic;
+	QSharedPointer<BleGattCharacteristic> m_irControlCharacteristic;
 
 	QList< QSharedPointer<GattInfraredSignal> > m_irSignals;
 
 	StateMachine m_stateMachine;
 	
 	qint32 m_codeId;
+
+	quint8 m_irSupport;
 
 	QSharedPointer<FutureAggregator> m_outstandingOperation;
 
@@ -162,8 +167,9 @@ private:
 	static const QEvent::Type StopServiceRequestEvent = QEvent::Type(QEvent::User + 2);
 
 	static const QEvent::Type SetIrStandbyModeEvent = QEvent::Type(QEvent::User + 3);
-	static const QEvent::Type ReceivedCodeIdEvent = QEvent::Type(QEvent::User + 4);
-	static const QEvent::Type IrSignalsReadyEvent = QEvent::Type(QEvent::User + 5);
+	static const QEvent::Type ReceivedIrSupportEvent = QEvent::Type(QEvent::User + 4);
+	static const QEvent::Type ReceivedCodeIdEvent = QEvent::Type(QEvent::User + 5);
+	static const QEvent::Type IrSignalsReadyEvent = QEvent::Type(QEvent::User + 6);
 
 	
 };
