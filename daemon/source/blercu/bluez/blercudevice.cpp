@@ -294,6 +294,45 @@ void BleRcuDeviceBluez::onCancelPairingRequestReply(QDBusPendingCallWatcher *cal
 
 // -----------------------------------------------------------------------------
 /*!
+	Sends a request to the bluez daemon to connect to the device.
+
+ */
+void BleRcuDeviceBluez::connect()
+{
+	qInfo() << "connecting to device" << m_address;
+
+	QDBusPendingReply<> reply = m_deviceProxy->Connect();
+	QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(reply, this);
+
+	QObject::connect(watcher, &QDBusPendingCallWatcher::finished,
+	                 this, &BleRcuDeviceBluez::onConnectRequestReply);
+}
+// -----------------------------------------------------------------------------
+/*!
+	Called when we get a reply to the dbus message to connect to this
+	device. We use this to detect any errors that we just log and emit a signal
+	to anyone who's interested.
+
+ */
+void BleRcuDeviceBluez::onConnectRequestReply(QDBusPendingCallWatcher *call)
+{
+	QDBusPendingReply<> reply = *call;
+
+	if (Q_UNLIKELY(reply.isError())) {
+
+		// an error occurred so log it and emit an error signal
+		QDBusError error = reply.error();
+		qError() << m_address << "connect request failed with error" << error;
+
+	} else {
+		qInfo() << m_address << "connect request successful";
+	}
+
+	// free the pending reply object
+	call->deleteLater();
+}
+// -----------------------------------------------------------------------------
+/*!
 
 
 
