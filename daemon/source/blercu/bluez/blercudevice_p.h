@@ -113,6 +113,7 @@ public:
 
 	void pair(int timeout);
 	void cancelPairing();
+	void connect();
 
 	void block();
 	void unblock();
@@ -143,6 +144,7 @@ private slots:
 
 	void onPairRequestReply(QDBusPendingCallWatcher *call);
 	void onCancelPairingRequestReply(QDBusPendingCallWatcher *call);
+	void onConnectRequestReply(QDBusPendingCallWatcher *call);
 
 
 private:

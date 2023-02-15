@@ -1574,6 +1574,10 @@ void BleRcuAdapterBluez::onDeviceAdded(const QDBusObjectPath &path,
 	                       << " (connected: " << connected
 	                       << " paired: " << paired << ")";
 
+	if (paired && !connected) {
+		qInfo("Device paired but not connected, sending connection request to bluez...");
+		device->connect();
+	}
 
 	emit deviceFound(device->address(), device->name(),
 	                 BleRcuAdapter::privateSignal());
