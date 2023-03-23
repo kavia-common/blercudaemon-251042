@@ -161,12 +161,11 @@
 			}
 		},
 		{
-			"name": "XR103",
-			"manufacturer": "RemoteSolutions",
+			"name": "XR100",
 			"oui": "FF:FF:FF",
-			"pairingNameFormat": "U%03hhu SkyQ XR103",
-			"scanNameFormat": "[U][0-9][0-9][0-9] SkyQ XR103",
-			"connectNameFormat": "[UP][0-9][0-9][0-9] SkyQ XR103*",
+			"pairingNameFormat": "U%03hhu-Xumo XR100",
+			"scanNameFormat": "U-Xumo XR100",
+			"connectNameFormat": "[UP]-Xumo XR100",
 			"filterBytes": [ 22 ],
 			"standbyMode": "C",
 			"services": {
