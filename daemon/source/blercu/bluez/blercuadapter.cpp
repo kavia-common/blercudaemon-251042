@@ -1321,6 +1321,27 @@ bool BleRcuAdapterBluez::isDevicePaired(const BleAddress &address) const
 
 // -----------------------------------------------------------------------------
 /*!
+	\fn void BleRcuManager::isDeviceConnected(const BleAddress &address)
+
+	Returns \c true if the device with the given \a address is connected.  This
+	request works on cached values, it's possible it may not be accurate if
+	an unpair notification is yet to arrive over dbus.
+
+ */
+bool BleRcuAdapterBluez::isDeviceConnected(const BleAddress &address) const
+{
+	const QSharedPointer<BleRcuDeviceBluez> device = m_devices.value(address);
+	if (!device || !device->isValid()) {
+		qInfo() << "failed to find device with address" << address
+		        << "to query connected status";
+		return false;
+	}
+
+	return device->isConnected();
+}
+
+// -----------------------------------------------------------------------------
+/*!
 	\fn void BleRcuManager::addDevice(const BleAddress &address)
 
 	Sends a request to the bluez daemon to pair the device with the given

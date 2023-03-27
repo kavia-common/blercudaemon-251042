@@ -69,6 +69,7 @@ public:
 	virtual QSharedPointer<BleRcuDevice> getDevice(const BleAddress &address) const = 0;
 
 	virtual bool isDevicePaired(const BleAddress &address) const = 0;
+	virtual bool isDeviceConnected(const BleAddress &address) const = 0;
 
 	virtual bool addDevice(const BleAddress &address) = 0;
 	virtual bool removeDevice(const BleAddress &address) = 0;

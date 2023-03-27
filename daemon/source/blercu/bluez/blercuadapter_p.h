@@ -86,6 +86,7 @@ public:
 	QSharedPointer<BleRcuDevice> getDevice(const BleAddress &address) const override;
 
 	bool isDevicePaired(const BleAddress &address) const override;
+	bool isDeviceConnected(const BleAddress &address) const override;
 
 	bool addDevice(const BleAddress &address) override;
 	bool removeDevice(const BleAddress &address) override;

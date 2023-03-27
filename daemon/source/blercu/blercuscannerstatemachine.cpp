@@ -376,8 +376,8 @@ void BleRcuScannerStateMachine::processDevice(const BleAddress &address,
 			return;
 	}
 
-	if (m_adapter->isDevicePaired(address)) {
-		qInfo() << "device is currently paired - address: " << address << ", name: " << name << ", so ignoring....";
+	if (m_adapter->isDevicePaired(address) && m_adapter->isDeviceConnected(address)) {
+		qInfo() << "Ignoring device... it is currently paired and connected - address: " << address << ", name: " << name;
 		return;
 	}
 
