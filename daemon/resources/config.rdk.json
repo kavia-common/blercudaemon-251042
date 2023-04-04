@@ -139,6 +139,27 @@
 			}
 		},
 		{
+			"name": "Tatlow RDK",
+			"manufacturer": "UEI",
+			"oui": "FF:FF:FF",
+			"pairingNameFormat": "Tatlow RDK",
+			"scanNameFormat": "Tatlow RDK",
+			"connectNameFormat": "Tatlow RDK",
+			"filterBytes": [ 19, 21 ],
+			"standbyMode": "C",
+			"services": {
+				"type": "gatt",
+				"supported": [
+					"audio",
+					"battery",
+					"deviceInfo",
+					"findMe",
+					"infrared",
+					"upgrade"
+				]
+			}
+		},
+		{
 			"name": "LC103",
 			"manufacturer": "RemoteSolutions",
 			"oui": "FF:FF:FF",
