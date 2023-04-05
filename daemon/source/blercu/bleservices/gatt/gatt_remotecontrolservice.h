@@ -71,7 +71,6 @@ signals:
 private:
 	enum State {
 		IdleState,
-		StartReadLastKeypressState,
 		StartUnpairNotifyState,
 		StartRebootNotifyState,
 		StartingState,

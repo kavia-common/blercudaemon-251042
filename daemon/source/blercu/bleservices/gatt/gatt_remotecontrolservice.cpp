@@ -82,7 +82,6 @@ void GattRemoteControlService::init()
 
 	// add all the states and the super state groupings
 	m_stateMachine.addState(IdleState, QStringLiteral("Idle"));
-	m_stateMachine.addState(StartReadLastKeypressState, QStringLiteral("StartReadLastKeypress"));
 	m_stateMachine.addState(StartUnpairNotifyState, QStringLiteral("StartUnpairNotify"));
 	m_stateMachine.addState(StartRebootNotifyState, QStringLiteral("StartRebootNotify"));
 	m_stateMachine.addState(StartingState, QStringLiteral("Starting"));
@@ -90,12 +89,7 @@ void GattRemoteControlService::init()
 
 
 	// add the transitions:      From State                  -> Event                    ->  To State
-	m_stateMachine.addTransition(IdleState,                  StartServiceRequestEvent,   StartReadLastKeypressState);
-
-	// Need to read last keypress characteristic first so we can notify its initial value at the earliest possible time.
-	m_stateMachine.addTransition(StartReadLastKeypressState, RetryStartNotifyEvent,      StartReadLastKeypressState);
-	m_stateMachine.addTransition(StartReadLastKeypressState, StopServiceRequestEvent,    IdleState);
-	m_stateMachine.addTransition(StartReadLastKeypressState, StartedNotifingEvent,       StartUnpairNotifyState);
+	m_stateMachine.addTransition(IdleState,                  StartServiceRequestEvent,   StartUnpairNotifyState);
 
 	m_stateMachine.addTransition(StartUnpairNotifyState,     RetryStartNotifyEvent,      StartUnpairNotifyState);
 	m_stateMachine.addTransition(StartUnpairNotifyState,     StopServiceRequestEvent,    IdleState);
@@ -148,6 +142,8 @@ bool GattRemoteControlService::start(const QSharedPointer<const BleGattService> 
 			qWarning("Failed to get last keypress characteristic, check that remote firmware supports this feature.  Continuing anyway...");
 		}
 	}
+	requestLastKeypress();	// request this value immediately so that this value gets evented up as soon as possible
+
 	// create the bluez dbus proxy to the characteristic
 	if (!m_advConfigCharacteristic || !m_advConfigCharacteristic->isValid()) {
 		// get the chararacteristic
@@ -247,12 +243,6 @@ void GattRemoteControlService::onEnteredState(int state)
 		m_unpairReasonCharacteristic.reset();
 		m_rebootReasonCharacteristic.reset();
 		m_rcuActionCharacteristic.reset();
-
-	} else if (state == StartReadLastKeypressState) {
-		requestLastKeypress();
-		// Due to backwards compatibility with existing remote firmwares, this characteristic may not be present.
-		// So don't retry on failure here, just continue with the state machine.
-		m_stateMachine.postEvent(StartedNotifingEvent);
 
 	} else if (state == StartUnpairNotifyState) {
 		requestStartUnpairNotify();
