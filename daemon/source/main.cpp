@@ -386,8 +386,8 @@ int main(int argc, char *argv[])
 		adapter->disablePairable();
 	}
 
-	qMilestone("Disconnecting from all devices...");
-	controller->disconnectAllDevices();
+	qMilestone("Shutdown all services to exit gracefully...");
+	controller->shutdown();
 
 	qMilestone("BleRcuDaemon shutting down");
 

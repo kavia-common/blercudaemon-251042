@@ -227,17 +227,17 @@ void BleRcuControllerImpl::dump(Dumper out) const
 
 // -----------------------------------------------------------------------------
 /*!
-	\fn void BleRcuControllerImpl::disconnectAllDevices() const
+	\fn void BleRcuControllerImpl::shutdown() const
 
-	Disconnect from all managed devices.  This is needed during shutdown to fix
-	an intermittent bluez crash if a device is trying to send notifications to bluez
+	Stop all services.  This is needed during shutdown to fix
+	an intermittent bluez crash when bluez attempts to send notifications
 	while the system is shutting down.
 
  */
-void BleRcuControllerImpl::disconnectAllDevices() const
+void BleRcuControllerImpl::shutdown() const
 {
 	for (const BleAddress &bdaddr : m_managedDevices) {
-		qMilestone() << "Disconnecting from " << bdaddr.toString();
+		qMilestone() << "Stopping all services for" << bdaddr.toString();
 		const QSharedPointer<BleRcuDevice> device = m_adapter->getDevice(bdaddr);
 		if (!device || !device->isValid()) {
 			qWarning() << "Invalid device " << bdaddr.toString() << ", ignoring...";

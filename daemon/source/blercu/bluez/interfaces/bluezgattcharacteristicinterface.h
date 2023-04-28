@@ -137,6 +137,12 @@ public slots:
 		return asyncCallWithArgumentList(QStringLiteral("StopNotify"), argumentList);
 	}
 
+	inline QDBusPendingReply<> StopNotifySync()
+	{
+		QList<QVariant> argumentList;
+		return callWithArgumentList(QDBus::Block, QStringLiteral("StopNotify"), argumentList);
+	}
+
 signals:
 	void valueChanged(const QByteArray &newValue);
 	void writeAcquiredChanged(bool acquired);

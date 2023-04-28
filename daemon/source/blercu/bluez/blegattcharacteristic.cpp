@@ -451,8 +451,13 @@ Future<> BleGattCharacteristicBluez::enableNotifications(bool enable)
 	if ((enable && m_notifyPipe) || (!enable && !m_notifyPipe))
 		return Future<>::createFinished();
 
-	// check if disabling, in which case we just need to close pipe
+	// check if disabling, in which case we just need to close pipe.  But since
+	// the pipe is a shared pointer its not guaranteed that it will actually be
+	// closed by reset() if other objects still reference this pointer.  
+	// To ensure that bluez stops notifications need to explicitly
+	// send StopNotify message to bluez
 	if (!enable) {
+		QDBusPendingReply<> reply = m_proxy->StopNotifySync();
 		m_notifyPipe.reset();
 		return Future<>::createFinished();
 	}

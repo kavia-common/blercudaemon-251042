@@ -255,8 +255,6 @@ void GattServices::onStateTransition(int fromState, int toState)
 
 		switch (fromState) {
 			case ReadyState:
-			case StartingRemoteControlServiceState:
-				m_remoteControlService->stop();
 			case StartingUpgradeServiceState:
 				m_upgradeService->stop();
 			case StartingInfraredServiceState:
@@ -269,6 +267,8 @@ void GattServices::onStateTransition(int fromState, int toState)
 				m_batteryService->stop();
 			case StartingDeviceInfoServiceState:
 				m_deviceInfoService->stop();
+			case StartingRemoteControlServiceState:
+				m_remoteControlService->stop();
 			default:
 				break;
 		}
