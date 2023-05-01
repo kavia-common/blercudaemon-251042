@@ -55,6 +55,7 @@ public:
 
 public:
 	virtual qint32 codeId() const = 0;
+	virtual quint8 irSupport() const = 0;
 
 	virtual Future<> eraseIrSignals() = 0;
 	virtual Future<> programIrSignals(qint32 codeId,

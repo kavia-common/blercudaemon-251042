@@ -881,6 +881,16 @@ qint32 BleRcuDevice1Adaptor::irCode() const
 
 // -----------------------------------------------------------------------------
 /*!
+	DBus get property call for com.sky.BleRcuDevice1.irSupport
+
+ */
+qint32 BleRcuDevice1Adaptor::irSupport() const
+{
+	const QSharedPointer<const BleRcuInfraredService> service = m_device->infraredService();
+	return service->irSupport();
+}
+// -----------------------------------------------------------------------------
+/*!
 	\internal
 
 	Slot called by the \l{BleRcuInfraredService} object when when the ir code id

@@ -628,6 +628,10 @@ qint32 GattInfraredService::codeId() const
 	return m_codeId;
 }
 
+quint8 GattInfraredService::irSupport() const
+{
+	return m_irSupport;
+}
 // -----------------------------------------------------------------------------
 /*!
 	\internal
