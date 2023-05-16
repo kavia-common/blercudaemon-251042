@@ -116,6 +116,8 @@ private:
 	quint8 m_lastKeypress;
 	quint8 m_advConfig;
 	QByteArray m_advConfigCustomList;
+	
+	quint8 m_advConfig_toWrite;
 
 	QSharedPointer< Promise<> > m_promiseResults;
 

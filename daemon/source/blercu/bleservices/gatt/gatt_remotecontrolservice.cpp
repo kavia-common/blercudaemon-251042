@@ -40,8 +40,6 @@ const BleUuid GattRemoteControlService::m_lastKeypressCharUuid(BleUuid::LastKeyp
 const BleUuid GattRemoteControlService::m_advConfigCharUuid(BleUuid::AdvertisingConfig);
 const BleUuid GattRemoteControlService::m_advConfigCustomListCharUuid(BleUuid::AdvertisingConfigCustomList);
 
-static QByteArray advConfigCustomList_toWrite;
-
 
 GattRemoteControlService::GattRemoteControlService()
 	: BleRcuRemoteControlService(nullptr)
@@ -50,6 +48,7 @@ GattRemoteControlService::GattRemoteControlService()
 	, m_rcuAction(0xFF)
 	, m_lastKeypress(0xFF)
 	, m_advConfig(0xFF)
+	, m_advConfig_toWrite(0xFF)
 {
 	// create the basic statemachine
 	init();
@@ -704,22 +703,57 @@ Future<> GattRemoteControlService::writeAdvertisingConfig(quint8 config, const Q
 		                               QStringLiteral("Advertising config characteristic is not valid, check that the remote firmware version supports this feature."));
 	}
 
-	advConfigCustomList_toWrite = customList;
+	m_advConfig_toWrite = config;
 
-	// send a request to the vendor daemon write the characteristic, and connect the reply to a listener
-	const QByteArray value(1, config);
-	qWarning() << "sending advertising config =" <<  config;
-	Future<> result = m_advConfigCharacteristic->writeValue(value);
-	if (!result.isValid() || result.isError()) {
-		return Future<>::createErrored(BleRcuError::errorString(BleRcuError::General),
-		                               QStringLiteral("Failed to issue request"));
-	} else if (result.isFinished()) {
-		return Future<>::createFinished();
+	if (!customList.isEmpty()) {
+		// write the custom list first
+		qInfo() << "Writing custom config list =" << customList.toHex();
+		Future<> result = m_advConfigCustomListCharacteristic->writeValue(customList);
+		if (!result.isValid() || result.isError()) {
+			return Future<>::createErrored(BleRcuError::errorString(BleRcuError::General),
+										QStringLiteral("Failed to issue request"));
+		} else if (result.isFinished()) {
+			qInfo("Custom config list written successfully");
+
+			// now write the advertising config value
+			const QByteArray value(1, m_advConfig_toWrite);
+			qWarning() << "sending advertising config =" <<  m_advConfig_toWrite;
+			Future<> result_config = m_advConfigCharacteristic->writeValue(value);
+			if (!result_config.isValid() || result_config.isError()) {
+				return Future<>::createErrored(BleRcuError::errorString(BleRcuError::General),
+											QStringLiteral("Failed to issue request"));
+			} else if (result_config.isFinished()) {
+				qInfo("Advertising config written successfully");
+				return Future<>::createFinished();
+			}
+			// connect the future events
+			result_config.connectFinished(this, &GattRemoteControlService::onWriteAdvConfigReply);
+			result_config.connectErrored(this, &GattRemoteControlService::onWriteAdvConfigError);
+			
+			// create a new pending result object to notify the caller when the request is complete
+			m_promiseResults = QSharedPointer<Promise<>>::create();
+			return m_promiseResults->future();
+		}
+
+		// connect the future events
+		result.connectFinished(this, &GattRemoteControlService::onWriteCustomConfigReply);
+		result.connectErrored(this, &GattRemoteControlService::onWriteCustomConfigError);
+	} else {
+		// custom list is empty, so just write the advertising config value
+		const QByteArray value(1, m_advConfig_toWrite);
+		qWarning() << "sending advertising config =" <<  m_advConfig_toWrite;
+		Future<> result = m_advConfigCharacteristic->writeValue(value);
+		if (!result.isValid() || result.isError()) {
+			return Future<>::createErrored(BleRcuError::errorString(BleRcuError::General),
+										QStringLiteral("Failed to issue request"));
+		} else if (result.isFinished()) {
+			return Future<>::createFinished();
+		}
+
+		// connect the future events
+		result.connectFinished(this, &GattRemoteControlService::onWriteAdvConfigReply);
+		result.connectErrored(this, &GattRemoteControlService::onWriteAdvConfigError);
 	}
-
-	// connect the future events
-	result.connectFinished(this, &GattRemoteControlService::onWriteAdvConfigReply);
-	result.connectErrored(this, &GattRemoteControlService::onWriteAdvConfigError);
 
 	// create a new pending result object to notify the caller when the request is complete
 	m_promiseResults = QSharedPointer<Promise<>>::create();
@@ -750,25 +784,8 @@ void GattRemoteControlService::onWriteAdvConfigReply()
 	}
 
 	qInfo("Advertising config written successfully");
-	if (!advConfigCustomList_toWrite.isEmpty()) {
-		// send a request to the vendor daemon write the characteristic, and connect the reply to a listener
-		qInfo() << "Writing custom config list =" << advConfigCustomList_toWrite.toHex();
-		Future<> result = m_advConfigCustomListCharacteristic->writeValue(advConfigCustomList_toWrite);
-		if (!result.isValid() || result.isError()) {
-			Future<>::createErrored(BleRcuError::errorString(BleRcuError::General),
-										QStringLiteral("Failed to issue request"));
-		} else if (result.isFinished()) {
-			Future<>::createFinished();
-		}
-
-		// connect the future events
-		result.connectFinished(this, &GattRemoteControlService::onWriteCustomConfigReply);
-		result.connectErrored(this, &GattRemoteControlService::onWriteCustomConfigError);
-	} else {
-		// write succeeded and no custom config to write, so finish the promise
-		m_promiseResults->setFinished();
-		m_promiseResults.reset();
-	}
+	m_promiseResults->setFinished();
+	m_promiseResults.reset();
 }
 
 void GattRemoteControlService::onWriteCustomConfigError(const QString &errorName,
@@ -794,6 +811,24 @@ void GattRemoteControlService::onWriteCustomConfigReply()
 	}
 
 	qInfo("Custom config list written successfully");
+
+	// now write the advertising config value
+	const QByteArray value(1, m_advConfig_toWrite);
+	qWarning() << "sending advertising config =" <<  m_advConfig_toWrite;
+	Future<> result = m_advConfigCharacteristic->writeValue(value);
+	if (!result.isValid() || result.isError()) {
+		m_promiseResults->setError(BleRcuError::errorString(BleRcuError::General),
+		                           QStringLiteral("Failed to issue request"));
+		m_promiseResults.reset();
+	} else if (result.isFinished()) {
+		qInfo("Advertising config written successfully");
+		m_promiseResults->setFinished();
+		m_promiseResults.reset();
+	}
+
+	// connect the future events
+	result.connectFinished(this, &GattRemoteControlService::onWriteAdvConfigReply);
+	result.connectErrored(this, &GattRemoteControlService::onWriteAdvConfigError);
 
 	// non-error so complete the pending operation and post a message to the
 	// state machine
