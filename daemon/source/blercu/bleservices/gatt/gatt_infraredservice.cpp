@@ -804,7 +804,7 @@ Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByte
 	QList< Future<> > results;
 
 	const std::function<void()> programIrSignals =
-		[this, irWaveforms, results](void) mutable
+		[this, irWaveforms, &results](void)
 		{
 			// for each signal attempt to program the data, empty data means the signal
 			// should be disabled
