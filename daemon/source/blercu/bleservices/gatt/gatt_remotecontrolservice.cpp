@@ -775,17 +775,14 @@ void GattRemoteControlService::onWriteAdvConfigError(const QString &errorName,
 }
 void GattRemoteControlService::onWriteAdvConfigReply()
 {
+	qInfo("Advertising config written successfully");
 	requestAdvConfig();
 
 	// there should be a valid pending results object, if not something has gone wrong
-	if (!m_promiseResults) {
-		qError("received a dbus reply message with no matching pending operation");
-		return;
+	if (m_promiseResults) {
+		m_promiseResults->setFinished();
+		m_promiseResults.reset();
 	}
-
-	qInfo("Advertising config written successfully");
-	m_promiseResults->setFinished();
-	m_promiseResults.reset();
 }
 
 void GattRemoteControlService::onWriteCustomConfigError(const QString &errorName,
@@ -802,6 +799,7 @@ void GattRemoteControlService::onWriteCustomConfigError(const QString &errorName
 }
 void GattRemoteControlService::onWriteCustomConfigReply()
 {
+	qInfo("Custom config list written successfully");
 	requestAdvConfigCustomList();
 
 	// there should be a valid pending results object, if not something has gone wrong
@@ -810,7 +808,14 @@ void GattRemoteControlService::onWriteCustomConfigReply()
 		return;
 	}
 
-	qInfo("Custom config list written successfully");
+	if (!m_advConfigCharacteristic || !m_advConfigCharacteristic->isValid() ||
+	    !m_advConfigCustomListCharacteristic || !m_advConfigCustomListCharacteristic->isValid()) {
+		m_promiseResults->setError(BleRcuError::errorString(BleRcuError::General),
+		                           QStringLiteral("Advertising config characteristic is not valid, check that the remote firmware version supports this feature."));
+		m_promiseResults.reset();
+		qError("m_advConfigCharacteristic is not valid");
+		return;
+	}
 
 	// now write the advertising config value
 	const QByteArray value(1, m_advConfig_toWrite);
@@ -820,20 +825,18 @@ void GattRemoteControlService::onWriteCustomConfigReply()
 		m_promiseResults->setError(BleRcuError::errorString(BleRcuError::General),
 		                           QStringLiteral("Failed to issue request"));
 		m_promiseResults.reset();
+		return;
 	} else if (result.isFinished()) {
 		qInfo("Advertising config written successfully");
+		requestAdvConfig();
 		m_promiseResults->setFinished();
 		m_promiseResults.reset();
+		return;
 	}
 
 	// connect the future events
 	result.connectFinished(this, &GattRemoteControlService::onWriteAdvConfigReply);
 	result.connectErrored(this, &GattRemoteControlService::onWriteAdvConfigError);
-
-	// non-error so complete the pending operation and post a message to the
-	// state machine
-	m_promiseResults->setFinished();
-	m_promiseResults.reset();
 }
 
 
