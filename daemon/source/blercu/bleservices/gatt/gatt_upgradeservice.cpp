@@ -521,62 +521,63 @@ void GattUpgradeService::readControlPoint()
 
 				if (m_stateMachine.isRunning())
 					m_stateMachine.postEvent(ReadErrorEvent);
-			}
-
-			qInfo() << "OTA control point data" << arrayToHex(value);
-
-			ControlPoint ctrlPoint;
-			memcpy(&ctrlPoint, value.constData(), sizeof(ControlPoint));
-
-			ctrlPoint.deviceModelId = qToLittleEndian(ctrlPoint.deviceModelId);
-			const quint8 deviceManufId = quint8(ctrlPoint.deviceModelId >> 24);
-			const quint8 deviceMajor   = quint8(ctrlPoint.deviceModelId >> 16);
-			const quint8 deviceMinor   = quint8(ctrlPoint.deviceModelId >> 8);
-			const quint8 deviceMicro   = quint8(ctrlPoint.deviceModelId >> 0);
-
-			const QVersionNumber expectedHwVersion = m_fwFile->hwVersion();
-
-			// currently neither vendor has correctly implemented the h/w id
-			// header in their firmware image files, so for now we only log
-			// the discrepancy rather than reject the f/w file outright
-#if 1
-			if (m_fwFile->manufacturerId() != deviceManufId) {
-				qWarning("mismatched manuf id (f/w file 0x%02hhx, device 0x%02hhx)",
-				         m_fwFile->manufacturerId(), deviceManufId);
-			}
-
-			if ((expectedHwVersion.majorVersion() != deviceMajor) ||
-			    (expectedHwVersion.minorVersion() != deviceMinor) ||
-			    (expectedHwVersion.microVersion() != deviceMicro)) {
-				qWarning("mismatched h/w revisions (f/w file %s, device %hhu.%hhu.%hhu)",
-				         qPrintable(expectedHwVersion.toString()),
-				         deviceMajor, deviceMinor, deviceMicro);
-			}
-
-			if (true) {
-#else
-			if (m_fwFile->manufacturerId() != deviceManufId) {
-
-				qWarning("mismatched manuf id (f/w file 0x%02hhx, device 0x%02hhx)",
-				         m_fwFile->manufacturerId(), deviceManufId);
-				m_lastError = QStringLiteral("Firmware file manufacturer id doesn't match device");
-
-			} else if ((expectedHwVersion.majorVersion() != deviceMajor) ||
-			           (expectedHwVersion.minorVersion() != deviceMinor) ||
-			           (expectedHwVersion.microVersion() != deviceMicro)) {
-
-				qWarning("mismatched h/w revisions (f/w file %s, device %hhu.%hhu.%hhu)",
-				         qPrintable(expectedHwVersion.toString()),
-				         deviceMajor, deviceMinor, deviceMicro);
-				m_lastError = QStringLiteral("Firmware file h/w revision doesn't match device");
-
 			} else {
 
-				qInfo("h/w ident matches firmware file");
+				qInfo() << "OTA control point data" << arrayToHex(value);
+
+				ControlPoint ctrlPoint;
+				memcpy(&ctrlPoint, value.constData(), sizeof(ControlPoint));
+
+				ctrlPoint.deviceModelId = qToLittleEndian(ctrlPoint.deviceModelId);
+				const quint8 deviceManufId = quint8(ctrlPoint.deviceModelId >> 24);
+				const quint8 deviceMajor   = quint8(ctrlPoint.deviceModelId >> 16);
+				const quint8 deviceMinor   = quint8(ctrlPoint.deviceModelId >> 8);
+				const quint8 deviceMicro   = quint8(ctrlPoint.deviceModelId >> 0);
+
+				const QVersionNumber expectedHwVersion = m_fwFile->hwVersion();
+
+				// currently neither vendor has correctly implemented the h/w id
+				// header in their firmware image files, so for now we only log
+				// the discrepancy rather than reject the f/w file outright
+#if 1
+				if (m_fwFile->manufacturerId() != deviceManufId) {
+					qWarning("mismatched manuf id (f/w file 0x%02hhx, device 0x%02hhx)",
+							m_fwFile->manufacturerId(), deviceManufId);
+				}
+
+				if ((expectedHwVersion.majorVersion() != deviceMajor) ||
+					(expectedHwVersion.minorVersion() != deviceMinor) ||
+					(expectedHwVersion.microVersion() != deviceMicro)) {
+					qWarning("mismatched h/w revisions (f/w file %s, device %hhu.%hhu.%hhu)",
+							qPrintable(expectedHwVersion.toString()),
+							deviceMajor, deviceMinor, deviceMicro);
+				}
+
+				if (true) {
+#else
+				if (m_fwFile->manufacturerId() != deviceManufId) {
+
+					qWarning("mismatched manuf id (f/w file 0x%02hhx, device 0x%02hhx)",
+							m_fwFile->manufacturerId(), deviceManufId);
+					m_lastError = QStringLiteral("Firmware file manufacturer id doesn't match device");
+
+				} else if ((expectedHwVersion.majorVersion() != deviceMajor) ||
+						(expectedHwVersion.minorVersion() != deviceMinor) ||
+						(expectedHwVersion.microVersion() != deviceMicro)) {
+
+					qWarning("mismatched h/w revisions (f/w file %s, device %hhu.%hhu.%hhu)",
+							qPrintable(expectedHwVersion.toString()),
+							deviceMajor, deviceMinor, deviceMicro);
+					m_lastError = QStringLiteral("Firmware file h/w revision doesn't match device");
+
+				} else {
+
+					qInfo("h/w ident matches firmware file");
 #endif
 
-				// it's all good so update the flags
-				setSetupFlag(VerifiedDeviceModel);
+					// it's all good so update the flags
+					setSetupFlag(VerifiedDeviceModel);
+				}
 			}
 		};
 
