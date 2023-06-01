@@ -79,6 +79,9 @@ private slots:
 	void onIrGetModelCommand(const QStringList &args);
 	void onIrGetCodesCommand(const QStringList &args);
 
+	void onGetIrSupportValue(const QStringList &args);
+	void onSetIrControlValue(const QStringList &args);
+
 	void onFwUpgradeCommand(const QStringList &args);
 
 	void onLogLevelCommand(const QStringList &args);

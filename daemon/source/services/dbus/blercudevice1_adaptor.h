@@ -92,7 +92,7 @@ class BleRcuDevice1Adaptor : public DBusAbstractAdaptor
 	            "    <property access=\"read\" type=\"i\" name=\"IrCode\">\n"
 	            "      <annotation value=\"true\" name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\"/>\n"
 	            "    </property>\n"
-	            "    <property access=\"read\" type=\"i\" name=\"IrSupport\">\n"
+	            "    <property access=\"readwrite\" type=\"i\" name=\"IrSupport\">\n"
 	            "      <annotation value=\"true\" name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\"/>\n"
 	            "    </property>\n"
 	            "    <property access=\"read\" type=\"u\" name=\"TouchMode\">\n"
@@ -186,7 +186,7 @@ public:
 	Q_PROPERTY(QString FirmwareRevision READ firmwareRevision)
 	Q_PROPERTY(QString HardwareRevision READ hardwareRevision)
 	Q_PROPERTY(qint32 IrCode READ irCode)
-	Q_PROPERTY(quint8 IrSupport READ irSupport)
+	Q_PROPERTY(quint8 IrSupport READ irSupport WRITE setIrControl)
 	Q_PROPERTY(QString Manufacturer READ manufacturer)
 	Q_PROPERTY(QString Model READ model)
 	Q_PROPERTY(QString Name READ name)
@@ -233,6 +233,7 @@ public:
 
 	qint32 irCode() const;
 	qint32 irSupport() const;
+	void setIrControl(quint8 irControl);
 
 	quint32 touchMode() const;
 	bool touchModeSettable() const;

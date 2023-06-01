@@ -73,6 +73,7 @@ public:
 	qint32 codeId() const override;
 	quint8 irSupport() const override;
 
+	Future<> setIrControlValue(const quint8 irControl) override;
 	Future<> eraseIrSignals() override;
 	Future<> programIrSignals(qint32 codeId,
 	                          const QSet<Qt::Key> &keyCodes) override;

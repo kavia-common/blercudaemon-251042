@@ -98,6 +98,9 @@ public slots:
 	void getIrModels(const BleAddress &device, const QString &manuf, const QString &search, IrLookupType type) override;
 	void getIrCodes(const BleAddress &device, const QString &manuf, const QString &model, IrLookupType type) override;
 
+	void getIrSupportValue(const BleAddress &device) override;
+	void setIrControlValue(const BleAddress &device, quint8 type) override;
+
 	void fwStartUpgrade(const BleAddress &device, const QString &filePath) override;
 	void fwCancelUpgrade(const BleAddress &device) override;
 
@@ -126,6 +129,7 @@ private slots:
 	void onConnectedChanged(const BleAddress &device, bool connected);
 	void onNameChanged(const BleAddress &device, const QString &name);
 	void onIrCodeChanged(const BleAddress &device, quint32 code);
+	void onIrSupportChanged(const BleAddress &device, quint8 irSupport);
 	void onTouchModeChanged(const BleAddress &device, quint32 mode);
 	void onAudioStreamingChanged(const BleAddress &device, bool streaming);
 	void onAudioGainLevelChanged(const BleAddress &device, qint32 gainLevel);

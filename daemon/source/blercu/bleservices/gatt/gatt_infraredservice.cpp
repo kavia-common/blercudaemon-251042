@@ -453,9 +453,12 @@ void GattInfraredService::onEnteredGetIrSupportState()
 			} else {
 				quint8 irSupport_ = quint8(value[0]);
 				qInfo("IR support value = 0x%x", irSupport_);
-				m_irSupport = irSupport_;
-				emit irSupportChanged(m_irSupport);
+				if (irSupport_ != m_irSupport) {
+					m_irSupport = irSupport_;
+					emit irSupportChanged(m_irSupport);
+				}
 			}
+			// tell the state machine we are now ready
 			m_stateMachine.postEvent(ReceivedIrSupportEvent);
 		};
 
@@ -783,6 +786,49 @@ QMap<Qt::Key, QByteArray> GattInfraredService::getIrSignalData(qint32 codeId,
 	\overload
 
  */
+Future<> GattInfraredService::setIrControlValue(const quint8 irControl)
+{
+	// check if the service is running/available but keep it backwards compatible
+	if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
+		qWarning() << "irControl characteristic is missing/invalid but continuing...";
+		return Future<>::createFinished();
+	}
+
+	QSharedPointer<Promise<>> promise = QSharedPointer<Promise<>>::create();
+
+	// lambda called if an error occurs during the characteristic write
+	const std::function<void(const QString&, const QString&)> errorCallback =
+		[promise](const QString &errorName, const QString &errorMessage)
+		{
+			qWarning() << "failed to write IR control due to" << errorName << errorMessage;
+			promise->setError(BleRcuError::errorString(BleRcuError::General),
+			                  QStringLiteral("Failed to write IR control"));
+		};
+
+	// lamda called if characteristic write was successful
+	const std::function<void()> successCallback =
+		[promise, irControl](void)
+		{
+			qInfo("Successfully wrote IR control 0x%x", irControl);
+			promise->setFinished();
+		};
+
+	qInfo("Writing 0x%x to IR control characteristic", irControl);
+	const QByteArray value(1, irControl);
+
+	Future<> result = m_irControlCharacteristic->writeValue(value);
+	if (!result.isValid() || result.isError()) {
+		errorCallback(result.errorName(), result.errorMessage());
+	} else if (result.isFinished()) {
+		successCallback();
+	} else {
+		result.connectErrored(errorCallback);
+		result.connectFinished(successCallback);
+	}
+
+	return promise->future();
+}
+
 Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByteArray> &irWaveforms, const quint8 irControl)
 {
 	// sanity check we've been asked to program at least one key
@@ -803,8 +849,15 @@ Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByte
 	m_outstandingOperation.reset();
 	QList< Future<> > results;
 
-	const std::function<void()> programIrSignals =
-		[this, irWaveforms, &results](void)
+	const std::function<void(const QString&, const QString&)> errorCallback =
+		[this, results](const QString &errorName, const QString &errorMessage) mutable
+		{
+			qWarning() << "Cannot continue IR programming due to" << errorName << errorMessage;
+			results.append(createErrorResult(BleRcuError::General, QStringLiteral("Unsupported irdb codes")));
+		};
+
+	const std::function<void()> successCallback =
+		[this, irWaveforms, results](void) mutable
 		{
 			// for each signal attempt to program the data, empty data means the signal
 			// should be disabled
@@ -827,39 +880,16 @@ Future<> GattInfraredService::programIrSignalWaveforms(const QMap<Qt::Key, QByte
 				results.append(createErrorResult(BleRcuError::General, QStringLiteral("Internal error")));
 		};
 
-	const std::function<void(const QString&, const QString&)> errorCallback =
-		[programIrSignals](const QString &errorName, const QString &errorMessage)
-		{
-			// Want to be backwards compatible so just log warning
-			qWarning() << "failed to write IR control due to" << errorName << errorMessage;
-			programIrSignals();
-		};
+	// Check and write the ir control charac first
+	Future<> result = setIrControlValue(irControl);
+	if (!result.isValid() || result.isError()) {
+		errorCallback(result.errorName(), result.errorMessage());
+	} else if (result.isFinished()) {
+		successCallback();
+	}
 
-	const std::function<void()> successCallback =
-		[programIrSignals, irControl](void)
-		{
-			qInfo("Successfully wrote IR control 0x%x", irControl);
-			programIrSignals();
-		};
-
-	// check if the service is running/available
-	if (!m_irControlCharacteristic || !m_irControlCharacteristic->isValid()) {
-		qWarning() << "irControl characteristic is missing/invalid but continuing...";
-		programIrSignals();
-	} else {
-		qInfo("Writing 0x%x to IR control characteristic", irControl);
-		const QByteArray value(1, irControl);
-
-		Future<> result = m_irControlCharacteristic->writeValue(value);
-		if (!result.isValid() || result.isError()) {
-			errorCallback(result.errorName(), result.errorMessage());
-		} else if (result.isFinished()) {
-			successCallback();
-		}
-
-		result.connectErrored(errorCallback);
-		result.connectFinished(successCallback);
-   }
+	result.connectErrored(errorCallback);
+	result.connectFinished(successCallback);
 
 	// create an aggregation of all the future results and return a future
 	// that wraps them all

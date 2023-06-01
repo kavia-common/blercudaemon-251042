@@ -98,6 +98,12 @@ void Console::initReadLine()
 	m_readLine.addCommand("ir-get-codes", { "<dev>", "<any/amp/tv>", "<manuf>", "<model>" }, "Retreives a list of IR codes",
 	                      this, &Console::onIrGetCodesCommand);
 
+	m_readLine.addCommand("irdb-type-get", { "<dev>" }, "Retreives IRDB Type",
+	                      this, &Console::onGetIrSupportValue);
+
+	m_readLine.addCommand("irdb-type-set", { "<dev>", "<code>" }, "Writes IRDB Type",
+	                      this, &Console::onSetIrControlValue);
+
 	m_readLine.addCommand("fw-upgrade", { "<dev>", "<start/cancel>", "[filepath]" }, "Starts / stops upgrade the firmware",
 	                      this, &Console::onFwUpgradeCommand);
 
@@ -775,6 +781,66 @@ void Console::onIrGetCodesCommand(const QStringList &args)
 	}
 
 	m_cmdHandler->getIrCodes(address, manuf, model, type);
+}
+
+// -----------------------------------------------------------------------------
+/*!
+	Slot called when the user types 'irdb-type-get [dev]'.
+
+	This sends a dbus request to the daemon to get the ir support value (irdb type)
+	for the given device.
+
+ */
+void Console::onGetIrSupportValue(const QStringList &args)
+{
+	// the first (and only) argument should be the bdaddr of the device
+	if (args.length() < 1) {
+		qWarning("Missing device address argument");
+		return;
+	}
+
+	BleAddress address(args.first());
+	if (address.isNull()) {
+		qWarning("Device address string is not a valid BDADDR");
+		return;
+	}
+
+	m_cmdHandler->getIrSupportValue(address);
+}
+
+// -----------------------------------------------------------------------------
+/*!
+	Slot called when the user types 'irdb-type-set [dev] [code]'.
+
+	This sends a dbus request to the daemon to set the ir control value (irdb type)
+	for the given device.
+
+ */
+void Console::onSetIrControlValue(const QStringList &args)
+{
+	// the first argument should be the bdaddr of the device and the second an
+	// absolute path
+	if (args.length() < 2) {
+		qWarning("Requires two arguments; [dev] [code]");
+		return;
+	}
+
+	BleAddress address(args[0]);
+	if (address.isNull()) {
+		qWarning("Device address string is not a valid BDADDR");
+		return;
+	}
+
+	quint8 irdbType = 0;
+	bool parsedOk = false;
+	uint irdbType_ = args[1].toUInt(&parsedOk);
+	if (!parsedOk || (irdbType_ > 255)) {
+		qWarning("Invalid irdb type code argument");
+		return;
+	}
+
+	irdbType = quint8(irdbType_);
+	m_cmdHandler->setIrControlValue(address, irdbType);
 }
 
 // -----------------------------------------------------------------------------

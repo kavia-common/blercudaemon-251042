@@ -889,6 +889,12 @@ qint32 BleRcuDevice1Adaptor::irSupport() const
 	const QSharedPointer<const BleRcuInfraredService> service = m_device->infraredService();
 	return service->irSupport();
 }
+
+void BleRcuDevice1Adaptor::setIrControl(quint8 irControl)
+{
+	const QSharedPointer<BleRcuInfraredService> service = m_device->infraredService();
+	service->setIrControlValue(irControl);
+}
 // -----------------------------------------------------------------------------
 /*!
 	\internal

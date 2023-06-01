@@ -109,6 +109,9 @@ public slots:
 	virtual void getIrModels(const BleAddress &device, const QString &manuf, const QString &search, IrLookupType type) = 0;
 	virtual void getIrCodes(const BleAddress &device, const QString &manuf, const QString &model, IrLookupType type) = 0;
 
+	virtual void getIrSupportValue(const BleAddress &device) = 0;
+	virtual void setIrControlValue(const BleAddress &device, quint8 type) = 0;
+
 	virtual void fwStartUpgrade(const BleAddress &device, const QString &filePath) = 0;
 	virtual void fwCancelUpgrade(const BleAddress &device) = 0;
 

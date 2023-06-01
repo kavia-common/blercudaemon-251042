@@ -104,6 +104,12 @@ public:
 	inline qint32 irCode() const
 	{ return qvariant_cast< qint32 >(property("IrCode")); }
 
+	Q_PROPERTY(quint8 IrSupport READ irSupport WRITE setIrControl NOTIFY irSupportChanged)
+	inline qint32 irSupport() const
+	{ return qvariant_cast< qint32 >(property("IrSupport")); }
+	inline void setIrControl(quint8 irControl)
+	{ setProperty("IrSupport", QVariant::fromValue(irControl)); }
+
 	Q_PROPERTY(quint32 TouchMode READ touchMode NOTIFY touchModeChanged)
 	inline quint32 touchMode() const
 	{ return qvariant_cast< quint32 >(property("TouchMode")); }
@@ -171,6 +177,7 @@ Q_SIGNALS: // SIGNALS
 	void connectedChanged(bool connected);
 	void nameChanged(const QString &name);
 	void irCodeChanged(qint32 code);
+	void irSupportChanged(quint8 irSupport);
 	void touchModeChanged(quint32 mode);
 	void touchModeSettableChanged(bool settable);
 	void audioStreamingChanged(bool streaming);

@@ -181,6 +181,8 @@ void BleRcuCmdHandler::addDevice(const QDBusObjectPath &path)
 	                 this, std::bind(&BleRcuCmdHandler::onConnectedChanged, this, bdaddr, std::placeholders::_1));
 	QObject::connect(proxy.data(), &ComSkyBleRcuDevice1Interface::irCodeChanged,
 	                 this, std::bind(&BleRcuCmdHandler::onIrCodeChanged, this, bdaddr, std::placeholders::_1));
+	QObject::connect(proxy.data(), &ComSkyBleRcuDevice1Interface::irSupportChanged,
+	                 this, std::bind(&BleRcuCmdHandler::onIrSupportChanged, this, bdaddr, std::placeholders::_1));
 	QObject::connect(proxy.data(), &ComSkyBleRcuDevice1Interface::nameChanged,
 	                 this, std::bind(&BleRcuCmdHandler::onNameChanged, this, bdaddr, std::placeholders::_1));
 	QObject::connect(proxy.data(), &ComSkyBleRcuDevice1Interface::touchModeChanged,
@@ -943,6 +945,42 @@ void BleRcuCmdHandler::getIrCodes(const BleAddress &device, const QString &manuf
 
 // -----------------------------------------------------------------------------
 /*!
+	Slot called when the user types 'irdb-type-get <dev>'.
+
+ */
+void BleRcuCmdHandler::getIrSupportValue(const BleAddress &device)
+{
+	// get the dbus proxy for the device
+	QSharedPointer<ComSkyBleRcuDevice1Interface> proxy = m_devices.value(device);
+	if (!proxy || !proxy->isValid()) {
+		qWarning() << "No device with address" << device;
+		return;
+	}
+
+	// send the request to the daemon to get the IR support value
+	qWarning().nospace() << "\tIR Support: 0x" << proxy->irSupport();
+}
+
+// -----------------------------------------------------------------------------
+/*!
+	Slot called when the user types 'irdb-type-set <dev> <code>'.
+
+ */
+void BleRcuCmdHandler::setIrControlValue(const BleAddress &device, quint8 type)
+{
+	// get the dbus proxy for the device
+	QSharedPointer<ComSkyBleRcuDevice1Interface> proxy = m_devices.value(device);
+	if (!proxy || !proxy->isValid()) {
+		qWarning() << "No device with address" << device;
+		return;
+	}
+
+	// send the request to the daemon to set the IR control value
+	proxy->setIrControl(type);
+}
+
+// -----------------------------------------------------------------------------
+/*!
 	Slot called when the user types 'fw-upgrade start <filepath>'
 
  */
@@ -1302,6 +1340,11 @@ void BleRcuCmdHandler::onNameChanged(const BleAddress &device, const QString &na
 void BleRcuCmdHandler::onIrCodeChanged(const BleAddress &device, quint32 code)
 {
 	qWarning() << "[CHG] Device" << device << "IrCode:" << code;
+}
+
+void BleRcuCmdHandler::onIrSupportChanged(const BleAddress &device, quint8 irSupport)
+{
+	qWarning() << "[CHG] Device" << device << "IrSupport:" << irSupport;
 }
 
 // -----------------------------------------------------------------------------
