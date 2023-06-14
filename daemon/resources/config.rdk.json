@@ -159,6 +159,27 @@
 				]
 			}
 		},
+                {
+                        "name": "Lima M1 RDK",
+                        "manufacturer": "Tech4Home",
+                        "oui": "FF:FF:FF",
+                        "pairingNameFormat": "Lima M1 RDK",
+                        "scanNameFormat": "Lima M1 RDK",
+                        "connectNameFormat": "Lima M1 RDK",
+                        "filterBytes": [ 19, 21 ],
+                        "standbyMode": "C",
+                        "services": {
+                                "type": "gatt",
+                                "supported": [
+                                        "audio",
+                                        "battery",
+                                        "deviceInfo",
+                                        "findMe",
+                                        "infrared",
+                                        "upgrade"
+                                ]
+                        }
+                },
 		{
 			"name": "LC103",
 			"manufacturer": "RemoteSolutions",
