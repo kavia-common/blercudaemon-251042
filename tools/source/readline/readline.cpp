@@ -623,7 +623,11 @@ void ReadLinePrivate::onHelpCommand(const QStringList &args)
 		helpText += line;
 	}
 
+#if QT_VERSION >= QT_VERSION_CHECK(5, 4, 0)
+	qWarning().noquote() << helpText;
+#else
 	qWarning() << helpText;
+#endif
 }
 
 
